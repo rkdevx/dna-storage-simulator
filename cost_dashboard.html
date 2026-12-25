@@ -1,0 +1,92 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>DNA Storage Cost Dashboard</title>
+<style>
+  body { font-family: system-ui, sans-serif; margin: 2rem auto; max-width: 880px; padding: 0 1rem; color: #1a1a2e; }
+  h1 { font-size: 1.6rem; } h2 { font-size: 1.15rem; margin-top: 2rem; }
+  .note { background: #fff3cd; border-left: 4px solid #e0a800; padding: .7rem 1rem; }
+  .cards { display: flex; gap: 1rem; flex-wrap: wrap; }
+  .card { flex: 1 1 200px; background: #f4f6fb; border-radius: 10px; padding: 1rem; }
+  .card .big { font-size: 1.35rem; font-weight: 700; }
+  table { border-collapse: collapse; width: 100%; margin-top: .5rem; }
+  th, td { border-bottom: 1px solid #ddd; padding: .45rem .6rem; text-align: left; }
+  pre { background: #f4f6fb; padding: 1rem; overflow-x: auto; border-radius: 10px; }
+</style>
+</head>
+<body>
+<h1>DNA Storage Cost Dashboard</h1>
+<p class="note"><strong>No headline number.</strong> Every cost below is a range across
+the parameter sweep in <code>dna_storage_params.json</code>. Synthesis $/base is a
+scenario sweep, not a vendor quote — no vendor publishes a clean $/MB price.</p>
+
+<div class="cards">
+  <div class="card"><div>Net density (primers counted)</div>
+    <div class="big">1.113 bits/nt</div>
+    <div>7,187,500 synthesised bases per MB</div></div>
+  <div class="card"><div>$/MB stored (range)</div>
+    <div class="big">$718.75 – $718,750</div>
+    <div>across synthesis $10<sup>-4</sup>–$10<sup>-1</sup> / base</div></div>
+  <div class="card"><div>$/MB read (range)</div>
+    <div class="big">$0.3594 – $2.16</div>
+    <div>coverage 5x–30x, sequencing $10/Gb assumed</div></div>
+  <div class="card"><div>Read latency</div>
+    <div class="big">1–48 hours</div>
+    <div>deep-cold archive, not random-access disk</div></div>
+</div>
+
+<h2>$/MB stored — synthesis cost sweep</h2>
+<table><tr><th>Synthesis price (scenario)</th><th>Cost to store</th></tr>
+<tr><td>$0.0001 / base</td><td>$718.75 / MB</td></tr>
+<tr><td>$0.001 / base</td><td>$7,187 / MB</td></tr>
+<tr><td>$0.01 / base</td><td>$71,875 / MB</td></tr>
+<tr><td>$0.1 / base</td><td>$718,750 / MB</td></tr></table>
+
+<h2>$/MB read — coverage sweep</h2>
+<p>Effective read cost = sequencing price x coverage depth. Sequencing price
+here is an explicit assumption input ($10/Gb); change it in the generator.</p>
+<table><tr><th>Coverage</th><th>Cost to read</th></tr>
+<tr><td>5x coverage</td><td>$0.3594 / MB</td></tr>
+<tr><td>10x coverage</td><td>$0.7187 / MB</td></tr>
+<tr><td>30x coverage</td><td>$2.16 / MB</td></tr></table>
+
+<h2>Write time — DNA vs tape</h2>
+<p>Anchors: DNA write throughput ~100 MB/day (SNIA/DDSA June 2025 review);
+tape ~400 MB/second. The 1 TB/day figure sometimes quoted was the IARPA MIST
+target, not a demonstrated result.</p>
+<table><tr><th>File size</th><th>DNA at 100 MB/day</th><th>Tape at 400 MB/s</th></tr>
+<tr><td>1 MB</td><td>14 minutes</td><td>0.00 seconds</td></tr>
+<tr><td>100 MB</td><td>1.0 days</td><td>0.25 seconds</td></tr>
+<tr><td>1 GB</td><td>10.0 days</td><td>2.50 seconds</td></tr>
+<tr><td>1 TB</td><td>27.4 years</td><td>41.7 minutes</td></tr></table>
+
+<h2>Inputs (from dna_storage_params.json)</h2>
+<pre>{
+  "net_density_bits_per_nt": 1.113,
+  "bases_per_mb": 7187500,
+  "outer_redundancy": {
+    "basis": "source+assumption",
+    "default": 0.15,
+    "note": "7% worked in DNA Fountain under good conditions; 15% is the safer default",
+    "sweep": [
+      0.07,
+      0.3
+    ]
+  },
+  "coverage": {
+    "basis": "source",
+    "default": 10,
+    "note": "DNA Fountain read at ~10.5x; read cost scales linearly with depth",
+    "sweep": [
+      5,
+      30
+    ]
+  }
+}</pre>
+<p>Outer redundancy default 15% (sweep
+7%–30%); coverage default
+10x (sweep 5x–30x).
+Regenerate after editing the config: <code>python3 cost_dashboard.py</code></p>
+</body>
+</html>
